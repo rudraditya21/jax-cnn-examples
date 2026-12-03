@@ -33,7 +33,7 @@ def _depthwise_conv(
             raise ValueError("DepthwiseConv expects NHWC input.")
         _, h, w, c = input_shape
         k_h, k_w = kernel_size
-        w_shape = (k_h, k_w, c, 1)
+        w_shape = (k_h, k_w, 1, c)
         k_rng, _ = jax.random.split(rng)
         W = glorot_uniform()(k_rng, w_shape)
         b = jnp.zeros((c,), dtype=W.dtype)
