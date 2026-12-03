@@ -28,27 +28,77 @@ uv run pytest
 List models and datasets:
 
 ```bash
-python3 main.py list --section all
+uv run python main.py list --section all
 ```
 
-Run a short training sanity check:
+Run a short training sanity check or check one model's forward shape:
 
 ```bash
-python3 main.py train --dataset cifar10 --model resnet18 --epochs 1 --max-steps 50
+uv run python main.py train --dataset cifar10 --model resnet18 --epochs 1 --max-steps 50
+uv run python main.py check-model --model resnet18 --num-classes 10 --image-size 32 32
 ```
 
-The reported evaluation accuracy is a deterministic sample from the first evaluation batch.
-Training keeps the dataset's output size by default (32x32 for CIFAR-10). Pass
-`--image-size H W` to resize inputs, such as `--image-size 224 224` for models designed for
-ImageNet-sized images. Some models require larger inputs than small datasets provide.
+`check-model --all-models` checks each registered model and may take substantially longer than
+checking one model.
+
+### Training options and limits
+
+- `--epochs` sets the total epoch count. `--max-steps` defaults to 50 updates per epoch; use a
+  negative value for a full pass through the training loader.
+- `--batch-size`, `--learning-rate`, `--num-workers`, `--seed`, `--device`, and `--num-classes`
+  control the corresponding training settings. The class override must be at least the dataset's
+  class count.
+- `--no-augment` disables training augmentation. `--image-size H W` resizes batches before they
+  enter the model; without it, the dataset loader's output size is used.
+- `--graph` displays training metrics and `--graph-out PATH` selects an output image path.
+
+The CLI converts image batches to JAX's NHWC layout. Loader output sizes vary: MNIST, Fashion-MNIST,
+KMNIST, QMNIST, and EMNIST use 28x28; CIFAR-10, CIFAR-100, SVHN, and GTSRB use 32x32; FER2013 uses
+48x48; EuroSAT uses 64x64; STL10 and PCAM use 96x96. Most other image loaders resize/crop to
+224x224. Models do not all support every size or channel count; use `--image-size` when needed.
+
+Training reports average loss and accuracy over the training batches it processes. Evaluation
+reports deterministic accuracy on only the first evaluation batch, so it is a quick sample metric,
+not full-dataset accuracy. The loop uses plain SGD without momentum or a learning-rate scheduler.
+
+### Dataset files and splits
+
+Torchvision adapters generally download their datasets under `--data-dir` (default `./data`) when
+their source supports downloading. ImageNet must be present locally. ImageFolder also uses local
+files and expects class directories under separate train and validation folders:
+
+```text
+data/
+  train/
+    class_a/
+    class_b/
+  val/
+    class_a/
+    class_b/
+```
+
+Select this adapter with `--dataset imagefolder`; change the root with `--data-dir`. Both splits
+must contain the same class directory names. ImageNet uses the same `train/<class>` and
+`val/<class>` layout. Its loader can use torchvision's ImageNet metadata or fall back to
+ImageFolder-style class directories.
+
+Caltech101, Caltech256, and EuroSAT do not have a train/evaluation split in these loaders; each is
+split deterministically into 80% training and 20% evaluation using `--seed`. QMNIST always trains
+on its training split and evaluates on the test split. The other adapters use their documented
+Torchvision train/validation or train/test defaults. Large datasets, especially ImageNet and
+iNaturalist, require substantial disk space; iNaturalist downloads its 2021 train and validation
+archives by default.
+
+CelebA is configured as identity classification, not facial-attribute prediction. Oxford-IIIT
+Pet uses 37 breed categories by default; its loader also supports a two-class cat/dog target.
 
 Save a checkpoint after each completed epoch with `--checkpoint-out`, then resume to a total
 epoch count with `--resume`:
 
 ```bash
-python3 main.py train --dataset cifar10 --model resnet18 --epochs 5 --max-steps 50 \
+uv run python main.py train --dataset cifar10 --model resnet18 --epochs 5 --max-steps 50 \
   --checkpoint-out checkpoints/cifar10-resnet18.pkl
-python3 main.py train --dataset cifar10 --model resnet18 --epochs 10 --max-steps 50 \
+uv run python main.py train --dataset cifar10 --model resnet18 --epochs 10 --max-steps 50 \
   --resume checkpoints/cifar10-resnet18.pkl
 ```
 
