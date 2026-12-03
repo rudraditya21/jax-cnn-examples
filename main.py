@@ -253,6 +253,7 @@ def train_model(
         "max_steps": max_steps,
         "resize_to": resize_to,
         "seed": seed,
+        "device": device,
     }
     start_epoch = 0
     history: list[tuple[int, float, float, float]] = []
@@ -278,10 +279,12 @@ def train_model(
             f"input {input_shape}, output {out_shape}"
         )
     else:
-        _console().print(
-            f"[cyan]Resuming[/cyan] {model_name} for {dataset} at epoch "
-            f"{start_epoch + 1}/{epochs}"
+        progress = (
+            f"completed {start_epoch}/{epochs} epochs"
+            if start_epoch == epochs
+            else f"epoch {start_epoch + 1}/{epochs}"
         )
+        _console().print(f"[cyan]Resuming[/cyan] {model_name} for {dataset} at {progress}")
 
     def _to_array(batch):
         imgs, labels = batch

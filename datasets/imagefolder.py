@@ -5,7 +5,7 @@ from pathlib import Path
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
-from .common import make_loaders
+from .common import make_loaders, validate_distinct_split_names
 from .registry import DatasetRegistry
 
 IMAGEFOLDER_MEAN = (0.485, 0.456, 0.406)
@@ -96,6 +96,7 @@ def load_imagefolder(
             - The evaluation DataLoader
             - The number of output classes inferred from the training set
     """
+    validate_distinct_split_names(train_split, eval_split)
     data_path = Path(data_dir)
     train_path = data_path / train_split
     eval_path = data_path / eval_split

@@ -6,7 +6,7 @@ import torch
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
-from .common import make_loaders
+from .common import make_loaders, validate_distinct_split_names
 from .registry import DatasetRegistry
 
 CELEBA_MEAN = (0.5063, 0.4258, 0.3832)
@@ -135,6 +135,7 @@ def load_celeba(
             - The evaluation DataLoader
             - The number of output classes inferred from identity labels
     """
+    validate_distinct_split_names(train_split, eval_split)
     data_path = Path(data_dir)
     train_transform, eval_transform = _build_transforms(augment, image_size)
 

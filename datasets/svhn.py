@@ -5,7 +5,7 @@ from pathlib import Path
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
-from .common import make_loaders
+from .common import make_loaders, validate_distinct_split_names
 from .registry import DatasetRegistry
 
 SVHN_MEAN = (0.4377, 0.4438, 0.4728)
@@ -83,6 +83,7 @@ def load_svhn(
             - The evaluation DataLoader
             - The number of output classes (10 for SVHN)
     """
+    validate_distinct_split_names(train_split, eval_split)
     data_path = Path(data_dir)
     train_transform, eval_transform = _build_transforms(augment)
 

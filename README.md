@@ -55,7 +55,8 @@ checking one model.
 The CLI converts image batches to JAX's NHWC layout. Loader output sizes vary: MNIST, Fashion-MNIST,
 KMNIST, QMNIST, and EMNIST use 28x28; CIFAR-10, CIFAR-100, SVHN, and GTSRB use 32x32; FER2013 uses
 48x48; EuroSAT uses 64x64; STL10 and PCAM use 96x96. Most other image loaders resize/crop to
-224x224. Models do not all support every size or channel count; use `--image-size` when needed.
+224x224. Digit datasets use one channel and most others use RGB. Models do not all support every
+size or channel count; use `--image-size` when needed.
 
 Training reports average loss and accuracy over the training batches it processes. Evaluation
 reports deterministic accuracy on only the first evaluation batch, so it is a quick sample metric,

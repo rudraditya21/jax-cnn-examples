@@ -5,7 +5,7 @@ from pathlib import Path
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
-from .common import make_loaders
+from .common import make_loaders, validate_distinct_split_names
 from .registry import DatasetRegistry
 
 OXFORDIIITPET_MEAN = (0.485, 0.456, 0.406)
@@ -97,6 +97,7 @@ def load_oxfordiiitpet(
             - The evaluation DataLoader
             - The number of output classes for the selected target type
     """
+    validate_distinct_split_names(train_split, eval_split)
     class_counts = {"category": 37, "binary-category": 2}
     if target_type not in class_counts:
         raise ValueError("target_type must be 'category' or 'binary-category'.")

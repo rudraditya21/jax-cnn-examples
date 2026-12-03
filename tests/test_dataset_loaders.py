@@ -2,7 +2,7 @@ import pytest
 import torch
 from torch.utils.data import Dataset, RandomSampler, SequentialSampler, TensorDataset
 
-from datasets.common import make_loaders
+from datasets.common import make_loaders, validate_distinct_split_names
 
 
 def test_make_loaders_shuffles_only_training_data_and_pins_memory():
@@ -41,3 +41,10 @@ def test_make_loaders_rejects_empty_datasets():
 
     with pytest.raises(ValueError, match="Training dataset is empty"):
         make_loaders(EmptyDataset(), TensorDataset(torch.arange(1)), 1, True, 0)
+
+
+def test_named_train_and_eval_splits_must_be_distinct():
+    with pytest.raises(ValueError, match="split names must be different"):
+        validate_distinct_split_names("train", "train")
+
+    validate_distinct_split_names("train", "test")

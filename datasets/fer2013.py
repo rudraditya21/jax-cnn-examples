@@ -5,7 +5,7 @@ from pathlib import Path
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
-from .common import make_loaders
+from .common import make_loaders, validate_distinct_split_names
 from .registry import DatasetRegistry
 
 FER2013_MEAN = (0.5,)
@@ -94,6 +94,7 @@ def load_fer2013(
             - The evaluation DataLoader
             - The number of output classes (7 for FER2013)
     """
+    validate_distinct_split_names(train_split, eval_split)
     data_path = Path(data_dir)
     train_transform, eval_transform = _build_transforms(augment, image_size)
 

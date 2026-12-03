@@ -32,6 +32,12 @@ def split_indices(
     return train_indices, eval_indices
 
 
+def validate_distinct_split_names(train_split: str, eval_split: str) -> None:
+    """Reject an identical named split for training and evaluation."""
+    if train_split == eval_split:
+        raise ValueError("Training and evaluation split names must be different.")
+
+
 def make_loaders(
     train_dataset: Dataset,
     eval_dataset: Dataset,

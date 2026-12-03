@@ -14,10 +14,11 @@ KMNIST_STD = (0.3483,)
 
 def _build_transforms(augment: bool) -> tuple[transforms.Compose, transforms.Compose]:
     """
-    Constructs the training ans evaluation transforms for KMNIST dataset.
+    Constructs the training and evaluation transforms for KMNIST.
 
     Args:
-        augmet (bool): If True, data augmentation operations are applied to the training set. Evaluation transforms remain deterministic.
+        augment (bool): If True, data augmentation operations are applied to the training set.
+            Evaluation transforms remain deterministic.
 
     Returns:
         Tuple[transforms.Compose, transforms.Compose]:

@@ -5,7 +5,7 @@ from pathlib import Path
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
-from .common import make_loaders
+from .common import make_loaders, validate_distinct_split_names
 from .registry import DatasetRegistry
 
 STL10_MEAN = (0.4467, 0.4398, 0.4066)
@@ -94,6 +94,7 @@ def load_stl10(
             - The evaluation DataLoader
             - The number of output classes (10 for STL10)
     """
+    validate_distinct_split_names(train_split, eval_split)
     data_path = Path(data_dir)
     train_transform, eval_transform = _build_transforms(augment, image_size)
 
