@@ -4,6 +4,7 @@ import random
 import time
 from collections.abc import Iterable
 
+from checkpoints import load_checkpoint, save_checkpoint
 from datasets.registry import DatasetRegistry
 from models.registry import ModuleRegistry
 
@@ -157,6 +158,8 @@ def train_model(
     show_table: bool,
     show_graph: bool,
     graph_out: str | None,
+    checkpoint_out: str | None = None,
+    resume: str | None = None,
 ) -> None:
     """
     Minimal JAX training loop to sanity-check model/dataset wiring.
@@ -176,6 +179,8 @@ def train_model(
         raise ValueError("max_steps must be positive or None.")
     if resize_to is not None and any(size <= 0 for size in resize_to):
         raise ValueError("image dimensions must be greater than zero.")
+    if resume is not None and checkpoint_out is None:
+        checkpoint_out = resume
 
     _set_device(device)
 
@@ -235,9 +240,48 @@ def train_model(
     input_shape = sample_np.shape
 
     out_shape, params = init_fun(init_rng, input_shape)
-    _console().print(
-        f"[cyan]Initialized[/cyan] {model_name} for {dataset} -> input {input_shape}, output {out_shape}"
-    )
+
+    checkpoint_config = {
+        "dataset": dataset,
+        "model": model_name,
+        "data_dir": data_dir,
+        "batch_size": batch_size,
+        "num_workers": num_workers,
+        "augment": augment,
+        "num_classes": num_classes,
+        "learning_rate": learning_rate,
+        "max_steps": max_steps,
+        "resize_to": resize_to,
+        "seed": seed,
+    }
+    start_epoch = 0
+    history: list[tuple[int, float, float, float]] = []
+    if resume is not None:
+        checkpoint = load_checkpoint(resume)
+        if checkpoint.get("config") != checkpoint_config:
+            raise ValueError("Checkpoint configuration does not match this training run.")
+        start_epoch = int(checkpoint["next_epoch"])
+        if not 0 <= start_epoch <= epochs:
+            raise ValueError("Checkpoint progress is outside the requested epoch range.")
+        params = jax.tree_util.tree_map(jnp.asarray, checkpoint["params"])
+        rng = jnp.asarray(checkpoint["jax_rng"])
+        history = list(checkpoint["history"])
+        random.setstate(checkpoint["python_rng"])
+        np.random.set_state(checkpoint["numpy_rng"])
+        torch.set_rng_state(checkpoint["torch_rng"])
+        train_loader.generator.set_state(checkpoint["train_loader_rng"])
+        eval_loader.generator.set_state(checkpoint["eval_loader_rng"])
+
+    if resume is None:
+        _console().print(
+            f"[cyan]Initialized[/cyan] {model_name} for {dataset} -> "
+            f"input {input_shape}, output {out_shape}"
+        )
+    else:
+        _console().print(
+            f"[cyan]Resuming[/cyan] {model_name} for {dataset} at epoch "
+            f"{start_epoch + 1}/{epochs}"
+        )
 
     def _to_array(batch):
         imgs, labels = batch
@@ -283,10 +327,9 @@ def train_model(
     def sgd_update(p, g):
         return jax.tree_util.tree_map(lambda param, grad: param - learning_rate * grad, p, g)
 
-    history: list[tuple[int, float, float, float]] = []
     start_time = time.perf_counter()
 
-    for epoch in range(epochs):
+    for epoch in range(start_epoch, epochs):
         train_loss = 0.0
         train_acc = 0.0
         steps = 0
@@ -317,6 +360,23 @@ def train_model(
             f"eval_acc(sample)={eval_acc:.2f}%"
         )
         history.append((epoch + 1, train_loss, train_acc, eval_acc))
+        if checkpoint_out is not None:
+            save_checkpoint(
+                checkpoint_out,
+                {
+                    "config": checkpoint_config,
+                    "next_epoch": epoch + 1,
+                    "params": jax.device_get(params),
+                    "jax_rng": jax.device_get(rng),
+                    "history": history,
+                    "python_rng": random.getstate(),
+                    "numpy_rng": np.random.get_state(),
+                    "torch_rng": torch.get_rng_state(),
+                    "train_loader_rng": train_loader.generator.get_state(),
+                    "eval_loader_rng": eval_loader.generator.get_state(),
+                },
+            )
+            _console().print(f"[cyan]Saved checkpoint[/cyan]: {checkpoint_out}")
 
     elapsed = time.perf_counter() - start_time
 
@@ -551,6 +611,19 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Path to save the graph when --graph is true",
     )
     train_parser.add_argument(
+        "--checkpoint-out",
+        type=str,
+        default=None,
+        help="Save a resumable checkpoint after each completed epoch",
+    )
+    train_parser.add_argument(
+        "--resume",
+        type=str,
+        default=None,
+        metavar="PATH",
+        help="Resume from a checkpoint; --epochs is the total target epoch count",
+    )
+    train_parser.add_argument(
         "--device",
         choices=("auto", "cpu", "gpu", "tpu"),
         default="auto",
@@ -611,6 +684,8 @@ def main() -> None:
             show_table=args.table,
             show_graph=args.graph,
             graph_out=args.graph_out if args.graph else None,
+            checkpoint_out=args.checkpoint_out,
+            resume=args.resume,
         )
 
 

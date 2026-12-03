@@ -42,6 +42,20 @@ Training keeps the dataset's output size by default (32x32 for CIFAR-10). Pass
 `--image-size H W` to resize inputs, such as `--image-size 224 224` for models designed for
 ImageNet-sized images. Some models require larger inputs than small datasets provide.
 
+Save a checkpoint after each completed epoch with `--checkpoint-out`, then resume to a total
+epoch count with `--resume`:
+
+```bash
+python3 main.py train --dataset cifar10 --model resnet18 --epochs 5 --max-steps 50 \
+  --checkpoint-out checkpoints/cifar10-resnet18.pkl
+python3 main.py train --dataset cifar10 --model resnet18 --epochs 10 --max-steps 50 \
+  --resume checkpoints/cifar10-resnet18.pkl
+```
+
+Resuming validates the model, dataset, and training settings before restoring parameters,
+progress, and random states. Checkpoints are written at epoch boundaries, so an interruption
+mid-epoch resumes from the most recently completed epoch. Only load checkpoint files you trust.
+
 ## Implemented Models
 
 | Model | Model | Model | Model |
