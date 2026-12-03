@@ -2,11 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import torch
 from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
 
-from .common import make_loaders
+from .common import make_loaders, split_indices
 from .registry import DatasetRegistry
 
 CALTECH256_MEAN = (0.485, 0.456, 0.406)
@@ -98,23 +97,12 @@ def load_caltech256(
             - The evaluation DataLoader
             - The number of output classes (256 for Caltech256)
     """
-    if not 0.0 < eval_split < 1.0:
-        raise ValueError("eval_split must be between 0 and 1.")
-
     data_path = Path(data_dir)
     train_transform, eval_transform = _build_transforms(augment, image_size)
 
     base_dataset = datasets.Caltech256(root=data_path, download=True)
     num_samples = len(base_dataset)
-    eval_size = int(num_samples * eval_split)
-    train_size = num_samples - eval_size
-    if eval_size == 0 or train_size == 0:
-        raise ValueError("eval_split results in an empty train or eval set.")
-
-    generator = torch.Generator().manual_seed(seed)
-    indices = torch.randperm(num_samples, generator=generator).tolist()
-    train_indices = indices[:train_size]
-    eval_indices = indices[train_size:]
+    train_indices, eval_indices = split_indices(num_samples, eval_split, seed)
 
     train_dataset_full = datasets.Caltech256(
         root=data_path,

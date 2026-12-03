@@ -11,6 +11,27 @@ def _seed_worker(_worker_id: int) -> None:
     np.random.seed(worker_seed)
 
 
+def split_indices(
+    num_samples: int,
+    eval_split: float,
+    seed: int,
+) -> tuple[list[int], list[int]]:
+    """Return a deterministic, exhaustive, non-overlapping train/eval split."""
+    if num_samples < 2:
+        raise ValueError("At least two samples are required for a train/eval split.")
+    if not 0.0 < eval_split < 1.0:
+        raise ValueError("eval_split must be between 0 and 1.")
+
+    eval_size = int(num_samples * eval_split)
+    if eval_size == 0 or eval_size == num_samples:
+        raise ValueError("eval_split results in an empty train or eval set.")
+
+    indices = torch.randperm(num_samples, generator=torch.Generator().manual_seed(seed)).tolist()
+    train_indices = indices[:-eval_size]
+    eval_indices = indices[-eval_size:]
+    return train_indices, eval_indices
+
+
 def make_loaders(
     train_dataset: Dataset,
     eval_dataset: Dataset,

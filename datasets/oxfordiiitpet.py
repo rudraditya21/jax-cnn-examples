@@ -87,15 +87,20 @@ def load_oxfordiiitpet(
         image_size (int, optional): Spatial size to resize/crop images to. Defaults to 224.
         train_split (str, optional): Dataset split to use for training. Defaults to "trainval".
         eval_split (str, optional): Dataset split to use for evaluation. Defaults to "test".
-        target_type (str, optional): Target type to use. Defaults to "category".
+        target_type (str, optional): Classification target, either "category" (37 classes)
+            or "binary-category" (2 classes). Defaults to "category".
 
     Returns:
         Tuple[DataLoader, DataLoader, int]:
         A tuple containing:
             - The training DataLoader
             - The evaluation DataLoader
-            - The number of output classes (37 for OxfordIIITPet)
+            - The number of output classes for the selected target type
     """
+    class_counts = {"category": 37, "binary-category": 2}
+    if target_type not in class_counts:
+        raise ValueError("target_type must be 'category' or 'binary-category'.")
+
     data_path = Path(data_dir)
     train_transform, eval_transform = _build_transforms(augment, image_size)
 
@@ -118,6 +123,6 @@ def load_oxfordiiitpet(
         train_dataset, eval_dataset, batch_size, shuffle, num_workers, seed
     )
 
-    num_classes = 37
+    num_classes = class_counts[target_type]
 
     return train_loader, eval_loader, num_classes

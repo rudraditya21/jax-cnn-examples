@@ -75,7 +75,7 @@ def load_fashion_mnist(
         A tuple containing:
             - The training DataLoader
             - The evaluation DataLoader
-            - The number of output classes (100 for FashionMNIST)
+            - The number of output classes (10 for FashionMNIST)
     """
     data_path = Path(data_dir)
     train_transform, eval_transform = _build_transforms(augment)

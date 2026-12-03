@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable
 from pathlib import Path
 
 import torch
@@ -71,25 +71,43 @@ def _to_int_target(target: object) -> int:
     return int(target)
 
 
-def _infer_num_classes(dataset: object) -> int:
-    if hasattr(dataset, "num_classes"):
-        return int(dataset.num_classes)
+def _shared_target_transforms(
+    train_dataset: object,
+    eval_dataset: object,
+    target_type: str,
+) -> tuple[Callable[[object], int], Callable[[object], int], int]:
+    """Align taxonomy targets by category name across dataset versions/splits."""
 
-    if hasattr(dataset, "all_categories"):
-        categories = dataset.all_categories
-        if isinstance(categories, dict):
-            return len(categories)
-        if hasattr(categories, "__len__"):
-            return len(categories)
-        if isinstance(categories, Iterable):
-            return len(list(categories))
+    def labels_by_id(dataset: object) -> dict[int, str]:
+        if target_type == "full":
+            categories = getattr(dataset, "all_categories", None)
+            if categories is None:
+                raise ValueError("Unable to read full category labels for INaturalist.")
+            return {index: name for index, name in enumerate(categories)}
 
-    if hasattr(dataset, "targets"):
-        targets = dataset.targets
-        if isinstance(targets, list) and targets:
-            return len(set(int(t) for t in targets))
+        categories_index = getattr(dataset, "categories_index", None)
+        if not isinstance(categories_index, dict) or target_type not in categories_index:
+            raise ValueError(f"Unable to read '{target_type}' category labels for INaturalist.")
+        return {int(index): name for name, index in categories_index[target_type].items()}
 
-    raise ValueError("Unable to infer number of classes for INaturalist dataset.")
+    train_labels = labels_by_id(train_dataset)
+    eval_labels = labels_by_id(eval_dataset)
+    shared_labels = sorted(set(train_labels.values()) | set(eval_labels.values()))
+    if not shared_labels:
+        raise ValueError("INaturalist has no category labels for the selected target type.")
+    label_to_class = {label: index for index, label in enumerate(shared_labels)}
+
+    def make_transform(id_to_label: dict[int, str]) -> Callable[[object], int]:
+        def transform(target: object) -> int:
+            label_id = _to_int_target(target)
+            try:
+                return label_to_class[id_to_label[label_id]]
+            except KeyError as error:
+                raise ValueError(f"Unknown INaturalist target label: {label_id}") from error
+
+        return transform
+
+    return make_transform(train_labels), make_transform(eval_labels), len(shared_labels)
 
 
 @DatasetRegistry.register("inaturalist")
@@ -140,7 +158,7 @@ def load_inaturalist(
         target_type=target_type,
         download=True,
         transform=train_transform,
-        target_transform=_to_int_target,
+        target_transform=None,
     )
     eval_dataset = datasets.INaturalist(
         root=data_path,
@@ -148,13 +166,17 @@ def load_inaturalist(
         target_type=target_type,
         download=True,
         transform=eval_transform,
-        target_transform=_to_int_target,
+        target_transform=None,
     )
+
+    train_target_transform, eval_target_transform, num_classes = _shared_target_transforms(
+        train_dataset, eval_dataset, target_type
+    )
+    train_dataset.target_transform = train_target_transform
+    eval_dataset.target_transform = eval_target_transform
 
     train_loader, eval_loader = make_loaders(
         train_dataset, eval_dataset, batch_size, shuffle, num_workers, seed
     )
-
-    num_classes = _infer_num_classes(train_dataset)
 
     return train_loader, eval_loader, num_classes
