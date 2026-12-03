@@ -4,25 +4,23 @@ Minimal JAX CNN model zoo with a quick training sanity check.
 
 ## Setup
 
-Use Python 3.11 or newer. The project dependencies are declared in `pyproject.toml`.
+Use Python 3.11 or newer. Dependencies are declared in `pyproject.toml` and pinned for the
+default PyPI environment in `uv.lock`.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[plots]"
+python3 -m pip install uv
+uv sync --extra plots
 ```
 
-The `plots` extra installs Matplotlib for the optional `--graph` output. For JAX GPU or TPU
-support, install the appropriate JAX build for your platform using the [JAX installation
-guide](https://docs.jax.dev/en/latest/installation.html). For PyTorch accelerator support,
-select the matching OS and compute platform in the [PyTorch install guide](https://pytorch.org/get-started/locally/).
+The `plots` extra installs Matplotlib for the optional `--graph` output. Accelerator builds can
+need platform-specific JAX or PyTorch packages. Follow the [JAX installation guide](https://docs.jax.dev/en/latest/installation.html)
+and [PyTorch install guide](https://pytorch.org/get-started/locally/) for those environments.
 
 Install the test extra and run the focused checks with:
 
 ```bash
-python -m pip install -e ".[test]"
-python -m pytest
+uv sync --extra plots --extra test
+uv run pytest
 ```
 
 ## Usage

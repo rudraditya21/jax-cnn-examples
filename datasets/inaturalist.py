@@ -4,6 +4,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 import torch
+from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
 from .common import make_loaders
@@ -102,6 +103,7 @@ def load_inaturalist(
     train_version: str = "2021_train",
     eval_version: str = "2021_valid",
     target_type: str = "full",
+    seed: int = 42,
 ) -> tuple[DataLoader, DataLoader, int]:
     """
     Loads the INaturalist dataset with standardized transforms and DataLoaders.
@@ -150,7 +152,7 @@ def load_inaturalist(
     )
 
     train_loader, eval_loader = make_loaders(
-        train_dataset, eval_dataset, batch_size, shuffle, num_workers
+        train_dataset, eval_dataset, batch_size, shuffle, num_workers, seed
     )
 
     num_classes = _infer_num_classes(train_dataset)

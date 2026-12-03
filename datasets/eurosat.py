@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import torch
-from torch.utils.data import Subset
+from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
 
 from .common import make_loaders
@@ -129,7 +129,7 @@ def load_eurosat(
     eval_dataset = Subset(eval_dataset_full, eval_indices)
 
     train_loader, eval_loader = make_loaders(
-        train_dataset, eval_dataset, batch_size, shuffle, num_workers
+        train_dataset, eval_dataset, batch_size, shuffle, num_workers, seed
     )
 
     num_classes = 10

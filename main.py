@@ -1,5 +1,6 @@
 import argparse
 import math
+import random
 import time
 from collections.abc import Iterable
 
@@ -182,12 +183,17 @@ def train_model(
     import jax.numpy as jnp
     import numpy as np
 
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
     train_loader, eval_loader, num_classes_from_ds = DatasetRegistry.get(dataset)(
         data_dir=data_dir,
         batch_size=batch_size,
         shuffle=True,
         num_workers=num_workers,
         augment=augment,
+        seed=seed,
     )
     device_used = jax.devices()[0].platform
 

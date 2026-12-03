@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
 from .common import make_loaders
@@ -68,6 +69,7 @@ def load_imagefolder(
     image_size: int = 224,
     train_split: str = "train",
     eval_split: str = "val",
+    seed: int = 42,
 ) -> tuple[DataLoader, DataLoader, int]:
     """
     Loads a folder-structured classification dataset with ImageFolder.
@@ -114,7 +116,7 @@ def load_imagefolder(
         )
 
     train_loader, eval_loader = make_loaders(
-        train_dataset, eval_dataset, batch_size, shuffle, num_workers
+        train_dataset, eval_dataset, batch_size, shuffle, num_workers, seed
     )
 
     num_classes = len(train_dataset.classes)

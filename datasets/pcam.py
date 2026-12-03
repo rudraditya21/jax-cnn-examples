@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
 from .common import make_loaders
@@ -65,6 +66,7 @@ def load_pcam(
     image_size: int = 96,
     train_split: str = "train",
     eval_split: str = "test",
+    seed: int = 42,
 ) -> tuple[DataLoader, DataLoader, int]:
     """
     Loads the PCAM dataset with standardized transforms and DataLoaders.
@@ -107,7 +109,7 @@ def load_pcam(
     )
 
     train_loader, eval_loader = make_loaders(
-        train_dataset, eval_dataset, batch_size, shuffle, num_workers
+        train_dataset, eval_dataset, batch_size, shuffle, num_workers, seed
     )
 
     num_classes = 2
