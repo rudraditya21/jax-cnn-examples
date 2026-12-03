@@ -68,11 +68,9 @@ def load_qmnist(
         shuffle (bool, optional): Whether to shuffle the training dataset. Defaults to True.
         num_workers (int, optional): Number of worker subprocesses used by the DataLoader. Defaults to 4.
         augment (bool, optional): Whether to apply data augmentation to the training set. Defaults to True.
-        split (str): QMNIST split to load. Supported:
-            - "train": 60k training images
-            - "test": 10k QMNIST test replacement
-            - "nist": full extended test set (60k)
-            - "all": train + test (70k)
+        split (str): Evaluation split to load: "test" (10k QMNIST test replacement)
+            or "nist" (full extended test set, 60k images). Training always uses
+            the 60k-image training split.
 
     Returns:
         Tuple[DataLoader, DataLoader, int]:
@@ -81,12 +79,15 @@ def load_qmnist(
             - The evaluation DataLoader
             - The number of output classes (10 for QMNIST)
     """
+    if split not in ("test", "nist"):
+        raise ValueError("split must be 'test' or 'nist' to keep evaluation data separate.")
+
     data_path = Path(data_dir)
     train_transform, eval_transform = _build_transforms(augment)
 
     train_dataset = datasets.QMNIST(
         root=data_path,
-        what=split if split in ("train", "all") else "train",
+        what="train",
         download=True,
         transform=train_transform,
     )
