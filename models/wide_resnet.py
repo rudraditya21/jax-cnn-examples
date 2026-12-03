@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from jax.example_libraries import stax
 
+from .layers import dropout
 from .pooling import global_avg_pool
 from .registry import ModuleRegistry
 
@@ -29,7 +30,7 @@ def _basic_block(
         stax.Relu,
     ]
     if dropout_rate:
-        main_layers.append(stax.Dropout(dropout_rate))
+        main_layers.append(dropout(dropout_rate))
     main_layers.append(stax.Conv(channels, (3, 3), padding="SAME"))
 
     main = stax.serial(*main_layers)

@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from jax.example_libraries import stax
 
+from .layers import dropout
 from .registry import ModuleRegistry
 
 
@@ -30,12 +31,12 @@ def _vgg(
     layers.extend([stax.Flatten, stax.Dense(4096), stax.Relu])
 
     if dropout_rate:
-        layers.append(stax.Dropout(dropout_rate))
+        layers.append(dropout(dropout_rate))
 
     layers.extend([stax.Dense(4096), stax.Relu])
 
     if dropout_rate:
-        layers.append(stax.Dropout(dropout_rate))
+        layers.append(dropout(dropout_rate))
 
     layers.append(stax.Dense(num_classes))
     return stax.serial(*layers)

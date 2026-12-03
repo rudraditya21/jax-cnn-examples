@@ -8,6 +8,7 @@ import jax.numpy as jnp
 from jax.example_libraries import stax
 from jax.nn.initializers import glorot_uniform
 
+from .layers import dropout
 from .pooling import global_avg_pool
 from .registry import ModuleRegistry
 
@@ -196,7 +197,7 @@ def _make_efficientnet(
     )
 
     if dropout_rate:
-        layers.append(stax.Dropout(dropout_rate))
+        layers.append(dropout(dropout_rate))
 
     layers.extend([stax.Flatten, stax.Dense(num_classes)])
 

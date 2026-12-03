@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from jax.example_libraries import stax
 
+from .layers import dropout
 from .pooling import global_avg_pool
 from .registry import ModuleRegistry
 
@@ -79,7 +80,7 @@ def googlenet(num_classes: int = 1000, dropout_rate: float | None = 0.4):
     ]
 
     if dropout_rate:
-        layers.append(stax.Dropout(dropout_rate))
+        layers.append(dropout(dropout_rate))
 
     layers.extend(
         [

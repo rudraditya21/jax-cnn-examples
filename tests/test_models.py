@@ -1,7 +1,9 @@
 import jax
 import jax.numpy as jnp
+from jax.example_libraries import stax
 
 from models.efficientnet import _depthwise_conv
+from models.layers import dropout
 from models.lenet import lenet5
 from models.resnet import resnet18
 
@@ -35,3 +37,13 @@ def test_efficientnet_depthwise_conv_forward_shape():
     assert params[0].shape == (3, 3, 1, 3)
     assert output_shape == input_shape
     assert output.shape == input_shape
+
+
+def test_dropout_is_disabled_during_deterministic_evaluation():
+    init_fn, apply_fn = stax.serial(dropout(0.5))
+    input_value = jnp.ones((2, 4), dtype=jnp.float32)
+    _, params = init_fn(jax.random.PRNGKey(0), input_value.shape)
+
+    output = apply_fn(params, input_value, deterministic=True)
+
+    assert jnp.array_equal(output, input_value)

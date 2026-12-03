@@ -1,4 +1,5 @@
 import argparse
+import math
 import time
 from collections.abc import Iterable
 
@@ -30,6 +31,34 @@ def _parse_bool(value: str) -> bool:
     if normalized in ("false", "0", "no", "n", "f"):
         return False
     raise argparse.ArgumentTypeError("Expected a boolean value (true/false).")
+
+
+def _positive_int(value: str) -> int:
+    parsed = int(value)
+    if parsed <= 0:
+        raise argparse.ArgumentTypeError("Expected an integer greater than zero.")
+    return parsed
+
+
+def _positive_float(value: str) -> float:
+    parsed = float(value)
+    if not math.isfinite(parsed) or parsed <= 0:
+        raise argparse.ArgumentTypeError("Expected a finite number greater than zero.")
+    return parsed
+
+
+def _non_negative_int(value: str) -> int:
+    parsed = int(value)
+    if parsed < 0:
+        raise argparse.ArgumentTypeError("Expected an integer greater than or equal to zero.")
+    return parsed
+
+
+def _nonzero_int(value: str) -> int:
+    parsed = int(value)
+    if parsed == 0:
+        raise argparse.ArgumentTypeError("Expected a nonzero integer.")
+    return parsed
 
 
 def list_items(section: str) -> None:
@@ -65,6 +94,11 @@ def run_model_check(
     seed: int,
     echo_config: bool,
 ) -> None:
+    if num_classes <= 0 or batch_size <= 0 or channels <= 0:
+        raise ValueError("num_classes, batch_size, and channels must be greater than zero.")
+    if any(size <= 0 for size in image_size):
+        raise ValueError("image dimensions must be greater than zero.")
+
     _set_device(device)
 
     import jax
@@ -78,7 +112,7 @@ def run_model_check(
 
     out_shape, params = init_fun(init_rng, dummy_shape)
     dummy = jnp.ones(dummy_shape, jnp.float32)
-    output = apply_fun(params, dummy, rng=apply_rng)
+    output = apply_fun(params, dummy, rng=apply_rng, deterministic=True)
 
     device_used = jax.devices()[0].platform
     if echo_config:
@@ -127,6 +161,21 @@ def train_model(
     Minimal JAX training loop to sanity-check model/dataset wiring.
     Keeps things intentionally lightweight (SGD, small steps) for quick verification.
     """
+    if batch_size <= 0:
+        raise ValueError("batch_size must be greater than zero.")
+    if num_workers < 0:
+        raise ValueError("num_workers must be zero or greater.")
+    if epochs <= 0:
+        raise ValueError("epochs must be greater than zero.")
+    if not math.isfinite(learning_rate) or learning_rate <= 0:
+        raise ValueError("learning_rate must be a finite number greater than zero.")
+    if num_classes_override is not None and num_classes_override <= 0:
+        raise ValueError("num_classes must be greater than zero.")
+    if max_steps is not None and max_steps <= 0:
+        raise ValueError("max_steps must be positive or None.")
+    if resize_to is not None and any(size <= 0 for size in resize_to):
+        raise ValueError("image dimensions must be greater than zero.")
+
     _set_device(device)
 
     import jax
@@ -142,7 +191,18 @@ def train_model(
     )
     device_used = jax.devices()[0].platform
 
-    num_classes = num_classes_override or num_classes_from_ds
+    if num_classes_from_ds <= 0:
+        raise ValueError("The dataset must provide a positive number of classes.")
+    if (
+        num_classes_override is not None
+        and num_classes_override < num_classes_from_ds
+    ):
+        raise ValueError(
+            "num_classes cannot be smaller than the dataset's number of classes."
+        )
+    num_classes = (
+        num_classes_override if num_classes_override is not None else num_classes_from_ds
+    )
     init_fun, apply_fun = ModuleRegistry.get(model_name)(num_classes=num_classes)
     rng = jax.random.PRNGKey(seed)
     rng, init_rng = jax.random.split(rng)
@@ -188,6 +248,10 @@ def train_model(
             x = x_tensor.numpy()
         x = np.transpose(x, (0, 2, 3, 1))  # NCHW -> NHWC
         y = labels.numpy().astype(np.int32)
+        if y.ndim != 1 or y.shape[0] != x.shape[0]:
+            raise ValueError("Expected one class label per input image.")
+        if y.size and (y.min() < 0 or y.max() >= num_classes):
+            raise ValueError(f"Labels must be in the range [0, {num_classes}).")
         return x, y
 
     @jax.jit
@@ -197,7 +261,7 @@ def train_model(
         onehot = _one_hot(y, num_classes)
 
         def forward(params):
-            logits = apply_fun(params, x, rng=rng_key)
+            logits = apply_fun(params, x, rng=rng_key, deterministic=False)
             log_probs = logits - jax.scipy.special.logsumexp(logits, axis=-1, keepdims=True)
             loss = -jnp.mean(jnp.sum(onehot * log_probs, axis=-1))
             preds = jnp.argmax(logits, axis=-1)
@@ -232,17 +296,17 @@ def train_model(
         train_loss /= max(1, steps)
         train_acc = (train_acc / max(1, steps)) * 100.0
 
-        # Quick eval on a single batch for speed.
+        # Keep evaluation lightweight and make its sampled nature clear in the output.
         eval_batch = next(iter(eval_loader))
         x_np, y_np = _to_array(eval_batch)
-        rng, eval_rng = jax.random.split(rng)
-        logits = apply_fun(params, x_np, rng=eval_rng)
+        logits = apply_fun(params, jnp.asarray(x_np), deterministic=True)
         preds = jnp.argmax(logits, axis=-1)
         eval_acc = float(jnp.mean(preds == jnp.asarray(y_np)) * 100.0)
 
         _console().print(
             f"[magenta]Epoch {epoch+1}/{epochs}[/magenta] "
-            f"train_loss={train_loss:.4f} train_acc={train_acc:.2f}% eval_acc~{eval_acc:.2f}%"
+            f"train_loss={train_loss:.4f} train_acc={train_acc:.2f}% "
+            f"eval_acc(sample)={eval_acc:.2f}%"
         )
         history.append((epoch + 1, train_loss, train_acc, eval_acc))
 
@@ -253,7 +317,7 @@ def train_model(
         table.add_column("Epoch", justify="right", style="cyan")
         table.add_column("Train Loss", justify="right")
         table.add_column("Train Acc (%)", justify="right")
-        table.add_column("Eval Acc (%)", justify="right")
+        table.add_column("Eval Acc (sample %)", justify="right")
         for epoch, train_loss, train_acc, eval_acc in history:
             table.add_row(
                 str(epoch),
@@ -285,7 +349,7 @@ def train_model(
         ax_loss.grid(True, alpha=0.2)
 
         ax_acc.plot(epochs_axis, train_accs, marker="o", label="train_acc")
-        ax_acc.plot(epochs_axis, eval_accs, marker="o", label="eval_acc")
+        ax_acc.plot(epochs_axis, eval_accs, marker="o", label="eval_acc(sample)")
         ax_acc.set_title("Accuracy")
         ax_acc.set_xlabel("Epoch")
         ax_acc.set_ylabel("Accuracy (%)")
@@ -344,19 +408,19 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     check_parser.add_argument(
         "--num-classes",
-        type=int,
+        type=_positive_int,
         default=1000,
         help="Number of output classes to configure the model with",
     )
     check_parser.add_argument(
         "--batch-size",
-        type=int,
+        type=_positive_int,
         default=2,
         help="Batch size used for the dummy input",
     )
     check_parser.add_argument(
         "--image-size",
-        type=int,
+        type=_positive_int,
         nargs=2,
         metavar=("H", "W"),
         default=(224, 224),
@@ -364,7 +428,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     check_parser.add_argument(
         "--channels",
-        type=int,
+        type=_positive_int,
         default=3,
         help="Channel count for the dummy input (3 for RGB, 1 for grayscale)",
     )
@@ -409,13 +473,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     train_parser.add_argument(
         "--batch-size",
-        type=int,
+        type=_positive_int,
         default=64,
         help="Batch size",
     )
     train_parser.add_argument(
         "--num-workers",
-        type=int,
+        type=_non_negative_int,
         default=4,
         help="Dataloader worker processes",
     )
@@ -426,31 +490,31 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     train_parser.add_argument(
         "--num-classes",
-        type=int,
+        type=_positive_int,
         default=None,
         help="Override number of output classes (defaults to dataset value)",
     )
     train_parser.add_argument(
         "--epochs",
-        type=int,
+        type=_positive_int,
         default=1,
         help="Number of training epochs",
     )
     train_parser.add_argument(
         "--learning-rate",
-        type=float,
+        type=_positive_float,
         default=1e-3,
         help="Learning rate for SGD",
     )
     train_parser.add_argument(
         "--max-steps",
-        type=int,
+        type=_nonzero_int,
         default=50,
-        help="Limit training steps per epoch (use None for full pass)",
+        help="Limit training steps per epoch (use a negative value for a full pass)",
     )
     train_parser.add_argument(
         "--image-size",
-        type=int,
+        type=_positive_int,
         nargs=2,
         metavar=("H", "W"),
         default=None,

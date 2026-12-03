@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from jax.example_libraries import stax
 
+from .layers import dropout
 from .registry import ModuleRegistry
 
 
@@ -31,7 +32,7 @@ def zfnet(num_classes: int = 1000, dropout_rate: float | None = 0.5):
     ]
 
     if dropout_rate:
-        layers.append(stax.Dropout(dropout_rate))
+        layers.append(dropout(dropout_rate))
 
     layers.extend(
         [
@@ -41,7 +42,7 @@ def zfnet(num_classes: int = 1000, dropout_rate: float | None = 0.5):
     )
 
     if dropout_rate:
-        layers.append(stax.Dropout(dropout_rate))
+        layers.append(dropout(dropout_rate))
 
     layers.append(stax.Dense(num_classes))
 

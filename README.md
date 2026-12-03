@@ -39,6 +39,7 @@ Run a short training sanity check:
 python3 main.py train --dataset cifar10 --model resnet18 --epochs 1 --max-steps 50
 ```
 
+The reported evaluation accuracy is a deterministic sample from the first evaluation batch.
 Training keeps the dataset's output size by default (32x32 for CIFAR-10). Pass
 `--image-size H W` to resize inputs, such as `--image-size 224 224` for models designed for
 ImageNet-sized images. Some models require larger inputs than small datasets provide.

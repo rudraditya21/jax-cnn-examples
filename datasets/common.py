@@ -9,6 +9,11 @@ def make_loaders(
     num_workers: int,
 ) -> tuple[DataLoader, DataLoader]:
     """Build the repository's standard train and evaluation data loaders."""
+    if len(train_dataset) == 0:
+        raise ValueError("Training dataset is empty.")
+    if len(eval_dataset) == 0:
+        raise ValueError("Evaluation dataset is empty.")
+
     train_loader = DataLoader(
         train_dataset,
         batch_size=batch_size,
