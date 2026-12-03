@@ -17,6 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 plots = ["matplotlib>=3.7"]
+test = ["pytest>=8"]
 
 [tool.setuptools.packages.find]
 include = ["datasets*", "models*"]

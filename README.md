@@ -18,6 +18,13 @@ support, install the appropriate JAX build for your platform using the [JAX inst
 guide](https://docs.jax.dev/en/latest/installation.html). For PyTorch accelerator support,
 select the matching OS and compute platform in the [PyTorch install guide](https://pytorch.org/get-started/locally/).
 
+Install the test extra and run the focused checks with:
+
+```bash
+python -m pip install -e ".[test]"
+python -m pytest
+```
+
 ## Usage
 
 List models and datasets:
