@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from jax.example_libraries import stax
 
+from .pooling import global_avg_pool
 from .registry import ModuleRegistry
 
 
@@ -88,7 +89,7 @@ def _wideresnet(
         _make_layer(channels[3], blocks=n, stride=2, dropout_rate=dropout_rate),
         stax.BatchNorm(),
         stax.Relu,
-        stax.AvgPool((8, 8), strides=(1, 1), padding="VALID"),
+        global_avg_pool(),
         stax.Flatten,
         stax.Dense(num_classes),
     )

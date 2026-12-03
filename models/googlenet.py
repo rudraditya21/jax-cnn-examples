@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from jax.example_libraries import stax
 
+from .pooling import global_avg_pool
 from .registry import ModuleRegistry
 
 
@@ -74,7 +75,7 @@ def googlenet(num_classes: int = 1000, dropout_rate: float | None = 0.4):
         stax.MaxPool((3, 3), strides=(2, 2), padding="SAME"),
         _inception_block(256, 160, 320, 32, 128, 128),  # 5a
         _inception_block(384, 192, 384, 48, 128, 128),  # 5b
-        stax.AvgPool((7, 7), strides=(1, 1), padding="VALID"),
+        global_avg_pool(),
     ]
 
     if dropout_rate:

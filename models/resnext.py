@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from jax.example_libraries import stax
 
+from .pooling import global_avg_pool
 from .registry import ModuleRegistry
 
 
@@ -113,7 +114,7 @@ def _resnext(
         _make_layer(128, layers[1], stride=2, base_width=base_width, cardinality=cardinality),
         _make_layer(256, layers[2], stride=2, base_width=base_width, cardinality=cardinality),
         _make_layer(512, layers[3], stride=2, base_width=base_width, cardinality=cardinality),
-        stax.AvgPool((7, 7), strides=(1, 1), padding="VALID"),
+        global_avg_pool(),
         stax.Flatten,
         stax.Dense(num_classes),
     )

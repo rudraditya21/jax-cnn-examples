@@ -7,6 +7,7 @@ import jax.numpy as jnp
 from jax.example_libraries import stax
 from jax.nn.initializers import glorot_uniform
 
+from .pooling import global_avg_pool
 from .registry import ModuleRegistry
 
 
@@ -93,7 +94,7 @@ def _convnext(
     layers.extend(
         [
             stax.Relu,
-            stax.AvgPool((7, 7), strides=(1, 1), padding="VALID"),
+            global_avg_pool(),
             stax.Flatten,
             stax.Dense(num_classes),
         ]

@@ -7,6 +7,7 @@ import jax.numpy as jnp
 from jax.example_libraries import stax
 from jax.nn.initializers import glorot_uniform
 
+from .pooling import global_avg_pool
 from .registry import ModuleRegistry
 
 # stax lacks a built-in ReLU6; define a simple variant here.
@@ -120,7 +121,7 @@ def _make_mobilenet_v1(width_mult: float, num_classes: int):
         [
             _depthwise_separable(_c(1024), stride=(2, 2)),
             _depthwise_separable(_c(1024)),
-            stax.AvgPool((7, 7), strides=(1, 1), padding="VALID"),
+            global_avg_pool(),
             stax.Flatten,
             stax.Dense(num_classes),
         ]
@@ -220,7 +221,7 @@ def _make_mobilenet_v2(width_mult: float, num_classes: int):
             stax.Conv(_c(1280), (1, 1), padding="SAME"),
             stax.BatchNorm(),
             RELU6,
-            stax.AvgPool((7, 7), strides=(1, 1), padding="VALID"),
+            global_avg_pool(),
             stax.Flatten,
             stax.Dense(num_classes),
         ]

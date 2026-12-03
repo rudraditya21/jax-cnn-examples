@@ -3,11 +3,22 @@ import jax.numpy as jnp
 
 from models.efficientnet import _depthwise_conv
 from models.lenet import lenet5
+from models.resnet import resnet18
 
 
 def test_lenet5_forward_shape():
     init_fn, apply_fn = lenet5(num_classes=10)
     input_shape = (1, 32, 32, 1)
+    output_shape, params = init_fn(jax.random.PRNGKey(0), input_shape)
+    output = apply_fn(params, jnp.ones(input_shape, dtype=jnp.float32))
+
+    assert output_shape == (1, 10)
+    assert output.shape == (1, 10)
+
+
+def test_resnet18_forward_shape_at_cifar_resolution():
+    init_fn, apply_fn = resnet18(num_classes=10)
+    input_shape = (1, 32, 32, 3)
     output_shape, params = init_fn(jax.random.PRNGKey(0), input_shape)
     output = apply_fn(params, jnp.ones(input_shape, dtype=jnp.float32))
 
