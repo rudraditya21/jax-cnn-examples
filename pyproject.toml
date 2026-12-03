@@ -1,8 +1,27 @@
-# ===============================
-# Ruff Configuration (pyproject.toml)
-# ===============================
-# Ruff is a fast Python linter, formatter, and style enforcer.
-# This configuration sets project-wide rules for linting and formatting.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jax-cnn-examples"
+version = "0.1.0"
+description = "JAX CNN models and dataset examples"
+requires-python = ">=3.11"
+dependencies = [
+    "jax>=0.4.26",
+    "numpy>=1.24",
+    "rich>=13.7",
+    "torch>=2.0",
+    "torchvision>=0.15",
+]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.7"]
+
+[tool.setuptools.packages.find]
+include = ["datasets*", "models*"]
+
+# Ruff configures project-wide linting and formatting.
 
 [tool.ruff]
 # Maximum allowed line length

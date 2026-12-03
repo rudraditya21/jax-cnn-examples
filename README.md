@@ -2,6 +2,22 @@
 
 Minimal JAX CNN model zoo with a quick training sanity check.
 
+## Setup
+
+Use Python 3.11 or newer. The project dependencies are declared in `pyproject.toml`.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ".[plots]"
+```
+
+The `plots` extra installs Matplotlib for the optional `--graph` output. For JAX GPU or TPU
+support, install the appropriate JAX build for your platform using the [JAX installation
+guide](https://docs.jax.dev/en/latest/installation.html). For PyTorch accelerator support,
+select the matching OS and compute platform in the [PyTorch install guide](https://pytorch.org/get-started/locally/).
+
 ## Usage
 
 List models and datasets:
