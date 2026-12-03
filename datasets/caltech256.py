@@ -3,9 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import torch
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import Subset
 from torchvision import datasets, transforms
 
+from .common import make_loaders
 from .registry import DatasetRegistry
 
 CALTECH256_MEAN = (0.485, 0.456, 0.406)
@@ -129,22 +130,8 @@ def load_caltech256(
     train_dataset = Subset(train_dataset_full, train_indices)
     eval_dataset = Subset(eval_dataset_full, eval_indices)
 
-    pin_memory = True
-
-    train_loader = DataLoader(
-        train_dataset,
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-        pin_memory=pin_memory,
-    )
-
-    eval_loader = DataLoader(
-        eval_dataset,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=pin_memory,
+    train_loader, eval_loader = make_loaders(
+        train_dataset, eval_dataset, batch_size, shuffle, num_workers
     )
 
     num_classes = 256

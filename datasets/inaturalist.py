@@ -4,9 +4,9 @@ from collections.abc import Iterable
 from pathlib import Path
 
 import torch
-from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
+from .common import make_loaders
 from .registry import DatasetRegistry
 
 INATURALIST_MEAN = (0.485, 0.456, 0.406)
@@ -149,22 +149,8 @@ def load_inaturalist(
         target_transform=_to_int_target,
     )
 
-    pin_memory = True
-
-    train_loader = DataLoader(
-        train_dataset,
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-        pin_memory=pin_memory,
-    )
-
-    eval_loader = DataLoader(
-        eval_dataset,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=pin_memory,
+    train_loader, eval_loader = make_loaders(
+        train_dataset, eval_dataset, batch_size, shuffle, num_workers
     )
 
     num_classes = _infer_num_classes(train_dataset)

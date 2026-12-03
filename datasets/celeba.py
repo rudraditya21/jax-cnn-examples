@@ -3,9 +3,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import torch
-from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
+from .common import make_loaders
 from .registry import DatasetRegistry
 
 CELEBA_MEAN = (0.5063, 0.4258, 0.3832)
@@ -157,22 +157,8 @@ def load_celeba(
     eval_dataset.target_transform = target_transform
     num_classes = _infer_num_classes(train_dataset, eval_dataset, identity_offset)
 
-    pin_memory = True
-
-    train_loader = DataLoader(
-        train_dataset,
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-        pin_memory=pin_memory,
-    )
-
-    eval_loader = DataLoader(
-        eval_dataset,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=pin_memory,
+    train_loader, eval_loader = make_loaders(
+        train_dataset, eval_dataset, batch_size, shuffle, num_workers
     )
 
     return train_loader, eval_loader, num_classes

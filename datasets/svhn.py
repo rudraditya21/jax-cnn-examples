@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
+from .common import make_loaders
 from .registry import DatasetRegistry
 
 SVHN_MEAN = (0.4377, 0.4438, 0.4728)
@@ -98,22 +98,8 @@ def load_svhn(
         transform=eval_transform,
     )
 
-    pin_memory = True
-
-    train_loader = DataLoader(
-        train_dataset,
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-        pin_memory=pin_memory,
-    )
-
-    eval_loader = DataLoader(
-        eval_dataset,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=pin_memory,
+    train_loader, eval_loader = make_loaders(
+        train_dataset, eval_dataset, batch_size, shuffle, num_workers
     )
 
     num_classes = 10
