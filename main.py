@@ -4,19 +4,19 @@ import random
 import time
 from collections.abc import Iterable
 
-import torch
-from rich.console import Console
-from rich.table import Table
-
 from datasets.registry import DatasetRegistry
 from models.registry import ModuleRegistry
 
 
-def _console() -> Console:
+def _console():
+    from rich.console import Console
+
     return Console(highlight=False)
 
 
 def _print_table(title: str, rows: Iterable[tuple[str, str]]) -> None:
+    from rich.table import Table
+
     table = Table(title=title)
     table.add_column("Option", style="cyan", no_wrap=True)
     table.add_column("Value", style="magenta")
@@ -182,6 +182,8 @@ def train_model(
     import jax
     import jax.numpy as jnp
     import numpy as np
+    import torch
+    from rich.table import Table
 
     random.seed(seed)
     np.random.seed(seed)

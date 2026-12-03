@@ -1,59 +1,13 @@
-from . import (
-    caltech101,
-    caltech256,
-    celeba,
-    cifar10,
-    cifar100,
-    country211,
-    dtd,
-    emnist,
-    eurosat,
-    fashion_mnist,
-    fer2013,
-    flowers102,
-    food101,
-    gtsrb,
-    imagefolder,
-    imagenet,
-    inaturalist,
-    kmnist,
-    mnist,
-    oxfordiiitpet,
-    pcam,
-    places365,
-    qmnist,
-    stl10,
-    sun397,
-    svhn,
-)
+from importlib import import_module
+
 from .registry import DatasetRegistry
 
-__all__ = [
-    "DatasetRegistry",
-    "caltech101",
-    "caltech256",
-    "celeba",
-    "cifar10",
-    "cifar100",
-    "country211",
-    "dtd",
-    "emnist",
-    "eurosat",
-    "fashion_mnist",
-    "fer2013",
-    "flowers102",
-    "food101",
-    "gtsrb",
-    "imagefolder",
-    "imagenet",
-    "inaturalist",
-    "kmnist",
-    "mnist",
-    "oxfordiiitpet",
-    "pcam",
-    "places365",
-    "qmnist",
-    "stl10",
-    "svhn",
-    "sun397",
-]
+_DATASET_MODULES = tuple(dict.fromkeys(DatasetRegistry._modules.values()))
+
+__all__ = ["DatasetRegistry", *_DATASET_MODULES]
+
+
+def __getattr__(name: str):
+    if name in _DATASET_MODULES:
+        return import_module(f".{name}", package=__name__)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
