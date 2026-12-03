@@ -106,7 +106,7 @@ def _convnext(
 @ModuleRegistry.register("convnext-t")
 def convnext_t(num_classes: int = 1000):
     """
-    ConvNeXt-Tiny (Liu et al., 2022) with reduced MLP depth.
+    Simplified ConvNeXt-Tiny stage configuration.
     """
     return _convnext(depths=(3, 3, 9, 3), dims=(96, 192, 384, 768), num_classes=num_classes)
 

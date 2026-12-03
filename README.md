@@ -63,6 +63,19 @@ ImageNet-sized images. Some models require larger inputs than small datasets pro
 | vgg16 | vgg16-bn | vgg19 | vgg19-bn |
 | wideresnet16-8 | wideresnet28-10 | wideresnet40-2 | zfnet |
 
+## Model Fidelity
+
+These are compact implementations initialized from scratch, not pretrained checkpoints or exact
+reference reproductions. Model names identify the architecture family; results should not be
+compared directly with published scores.
+
+- **ConvNeXt-T/S:** Uses BatchNorm and ReLU in place of LayerNorm and GELU, and omits LayerScale
+  and stochastic depth.
+- **EfficientNet-B0–B7:** Uses MBConv blocks with ReLU, but omits squeeze-excitation and stochastic
+  depth.
+- **NFNet-F0/F1:** These are simplified NFNet-style bottleneck networks and use BatchNorm, so they
+  are not normalizer-free implementations.
+
 ## Implemented Datasets
 
 | Dataset | Dataset | Dataset |
