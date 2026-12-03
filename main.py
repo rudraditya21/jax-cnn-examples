@@ -1,5 +1,4 @@
 import argparse
-import os
 import time
 from collections.abc import Iterable
 
@@ -48,10 +47,12 @@ def list_items(section: str) -> None:
 
 def _set_device(device: str) -> None:
     """
-    Hint JAX which platform to target (CPU/GPU/TPU) for Colab/TPU use.
+    Set the JAX platform to target (CPU/GPU/TPU) for Colab/TPU use.
     """
     if device and device != "auto":
-        os.environ["JAX_PLATFORM_NAME"] = device
+        import jax
+
+        jax.config.update("jax_platform_name", device)
 
 
 def run_model_check(
